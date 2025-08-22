@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Centrifugo POC</title>
+</head>
+
+<body>
+  <h1>Real-time Updates</h1>
+  <div id="messages"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/centrifuge/5.4.0/centrifuge.js"></script>
+
+  <script>
+    const centrifuge = new Centrifuge("ws://localhost:8000/connection/websocket", {
+      token: "YOUR_USER_GENERATED_TOKEN" // using "centrifugo gentoken -u 123456"
+    });
+
+    centrifuge.on('connecting', function (ctx) {
+      console.log(`centrifuge connecting: ${ctx.code}, ${ctx.reason}`);
+    }).on('connected', function (ctx) {
+      console.log(`centrifuge connected over ${ctx.transport}`);
+    }).on('disconnected', function (ctx) {
+      console.log(`centrifuge disconnected: ${ctx.code}, ${ctx.reason}`);
+    });
+    centrifuge.on("error", err => {
+      console.error("Centrifuge error:", err);
+    });
+ 
+    const sub = centrifuge.newSubscription("demo");
+    sub.subscribe();
+    sub.on('subscribing', () => {
+      console.log('Attempting to subscribe to demo...');
+    });
+
+    sub.on('subscribed', () => {
+      console.log('Successfully subscribed to demo');
+    });
+
+    sub.on('error', err => {
+      console.error('Subscription error:', err);
+    });
+
+    sub.on('publication', ctx => {
+      console.log("ctx.data====>", ctx.data)
+      const msg = document.createElement('div');
+      msg.textContent = JSON.stringify(ctx.data);
+      document.getElementById('messages').appendChild(msg);
+    });
+
+    sub.on("error", err => {
+      console.error("Subscription error:", err);
+    });
+  centrifuge.connect();
+  </script>
+</body>
+
+</html>
